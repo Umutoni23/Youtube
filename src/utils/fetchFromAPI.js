@@ -1,31 +1,43 @@
 import axios from "axios";
 
 const BASE_URL = "https://youtube-v311.p.rapidapi.com";
-
-// Temporary debug log - remove after confirming key is loaded
-console.log("API KEY:", import.meta.env.VITE_RAPID_API_KEY);
+const API_KEY = import.meta.env.VITE_RAPID_API_KEY;
 
 const options = {
   headers: {
-    "x-rapidapi-key": import.meta.env.VITE_RAPID_API_KEY,
+    "x-rapidapi-key": API_KEY,
     "x-rapidapi-host": "youtube-v311.p.rapidapi.com",
   },
 };
 
 export const fetchFromAPI = async (url) => {
+  if (!API_KEY) {
+    const error = new Error("Missing RapidAPI key");
+    error.code = "MISSING_API_KEY";
+    throw error;
+  }
+
   try {
     const { data } = await axios.get(`${BASE_URL}/${url}`, options);
     return data;
   } catch (error) {
     const status = error.response?.status;
-    console.error("API Error:", status);
+    console.error("API Error:", status, error.response?.data || error.message);
 
     if (status === 429) {
-      console.warn("Rate limit reached. Please wait and try again later.");
-    } else if (status === 401) {
-      console.warn("Unauthorized. Check your API key in the .env file.");
+      const rateLimitError = new Error("Rate limit reached");
+      rateLimitError.code = "RATE_LIMITED";
+      throw rateLimitError;
     }
 
-    return null;
+    if (status === 401 || status === 403) {
+      const authError = new Error("Invalid RapidAPI key");
+      authError.code = "INVALID_API_KEY";
+      throw authError;
+    }
+
+    const requestError = new Error("API request failed");
+    requestError.code = "REQUEST_FAILED";
+    throw requestError;
   }
 };

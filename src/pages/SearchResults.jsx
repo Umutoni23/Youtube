@@ -1,14 +1,16 @@
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchFromAPI } from "../utils/fetchFromAPI";
+import { getApiErrorMessage } from "../utils/apiErrorMessage";
 import VideoCard from "../components/VideoCard";
 import ChannelCard from "../components/ChannelCard";
 import Loader from "../components/Loader";
+import ErrorState from "../components/ErrorState";
 
 function SearchResults() {
   const { searchTerm } = useParams();
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, error, isLoading, isError } = useQuery({
     queryKey: ["search", searchTerm],
     queryFn: () =>
       fetchFromAPI(`search?part=snippet&q=${searchTerm}&maxResults=20`),
@@ -19,10 +21,10 @@ function SearchResults() {
 
   if (isError || !data?.items) {
     return (
-      <div style={{ padding: "20px" }}>
-        <h2>No results found for "{searchTerm}"</h2>
-        <p>Please try a different search term.</p>
-      </div>
+      <ErrorState
+        title={`Unable to load results for "${searchTerm}"`}
+        message={getApiErrorMessage(error)}
+      />
     );
   }
 

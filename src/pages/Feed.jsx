@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchFromAPI } from "../utils/fetchFromAPI";
+import { getApiErrorMessage } from "../utils/apiErrorMessage";
 import VideoCard from "../components/VideoCard";
 import Loader from "../components/Loader";
 import Sidebar from "../components/Sidebar";
+import ErrorState from "../components/ErrorState";
 
 function Feed() {
   const [category, setCategory] = useState("Coding");
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, error, isLoading, isError } = useQuery({
     queryKey: ["videos", category],
     queryFn: () =>
       fetchFromAPI(`search?part=snippet&q=${category}&maxResults=20&type=video`),
-    staleTime: 1000 * 60 * 5, // cache for 5 minutes
+    staleTime: 1000 * 60 * 5,
   });
 
   if (isLoading) {
@@ -21,19 +23,17 @@ function Feed() {
 
   if (isError || !data || !data.items) {
     return (
-      <div style={{ padding: "20px" }}>
-        <h2>Unable to load videos</h2>
-        <p>Please check your API key or try again later.</p>
-      </div>
+      <ErrorState
+        title="Unable to load videos"
+        message={getApiErrorMessage(error)}
+      />
     );
   }
 
   return (
     <div style={{ display: "flex" }}>
-      {/* Sidebar */}
       <Sidebar setCategory={setCategory} />
 
-      {/* Video Grid */}
       <div
         style={{
           display: "grid",
@@ -46,12 +46,7 @@ function Feed() {
         {data.items.map((video) => {
           if (!video.id?.videoId) return null;
 
-          return (
-            <VideoCard
-              key={video.id.videoId}
-              video={video}
-            />
-          );
+          return <VideoCard key={video.id.videoId} video={video} />;
         })}
       </div>
     </div>
